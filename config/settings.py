@@ -42,6 +42,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    'whitenoise.middleware.WhiteNoiseMiddleware',  # Renderサーバー公開用の設定
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -117,6 +118,20 @@ USE_TZ = True
 
 STATIC_URL = 'static/'
 
+# Renderサーバー公開用の設定(start)
+# collectstatic で静的ファイルが集められる場所を指定
+STATIC_ROOT = BASE_DIR / 'staticfiles'
+
+# Django 4.2以降の推奨記述（WhiteNoiseで圧縮・キャッシュ配信する設定）
+STORAGES = {
+    "default": {
+        "BACKEND": "django.core.files.storage.FileSystemStorage",
+    },
+    "staticfiles": {
+        "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage",
+    },
+}
+# Renderサーバー公開用の設定(end)
 
 # Email
 # https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
@@ -126,3 +141,17 @@ MAILERS = {
         'BACKEND': 'django.core.mail.backends.console.EmailBackend',
     },
 }
+
+# Renderサーバー公開用の設定(start)
+import os
+# 環境変数 RENDER がある場合は False、ローカルでは True にする
+DEBUG = 'RENDER' not in os.environ
+
+ALLOWED_HOSTS = ['127.0.0.1', 'localhost']
+
+# Renderが自動で割り当てるホスト名を許可リストに追加
+RENDER_EXTERNAL_HOSTNAME = os.environ.get('RENDER_EXTERNAL_HOSTNAME')
+if RENDER_EXTERNAL_HOSTNAME:
+    ALLOWED_HOSTS.append(RENDER_EXTERNAL_HOSTNAME)
+
+# Renderサーバー公開用の設定(end)
